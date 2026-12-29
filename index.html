@@ -102,19 +102,22 @@ function account(){screen(true);show('<h2>حسابي</h2><p>اختياري، و�
 function settings(){screen(true);show('<h2>الإعدادات</h2><p>لون التطبيق</p><div class="grid">'+Object.keys(TH).map(k=>'<button class="sw" data-k="'+k+'" aria-pressed="'+(k==th)+'" style="background:'+TH[k][1]+';color:#fff">'+k+'</button>').join('')+'</div><label><input type="checkbox" id="so"'+(snd?' checked':'')+'> الأصوات</label>',[['رجوع',home]]);
 c.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{th=b.dataset.k;theme();save();settings()});document.getElementById('so').onchange=e=>{snd=e.target.checked;save()}}
 const opt=(a,v,f)=>a.map(x=>'<option value="'+x+'"'+(x==v?' selected':'')+'>'+f(x)+'</option>').join('');
+let L=[];try{L=JSON.parse(localStorage.getItem('hzL'))||[]}catch(e){}
+function names(){const d=document.getElementById('pl');d.textContent='';for(let i=0;i<P;i++){const x=document.createElement('input');x.className='tx';x.maxLength=14;x.value=L[i]||'';x.placeholder='اللاعب '+(i+1)+' (الفريق '+(i%2?'الثاني':'الأول')+')';x.setAttribute('aria-label',x.placeholder);x.oninput=()=>{L[i]=x.value;try{localStorage.setItem('hzL',JSON.stringify(L))}catch(e){}};d.append(x)}}
 function setup(){screen(true);s=[0,0];t=0;turns=[0,0];score();
-show('<h2>جهّز اللعبة</h2><p>عدد اللاعبين: <b id="pv">'+P+'</b></p><input type="range" id="pr" min="4" max="16" value="'+P+'" aria-label="عدد اللاعبين"><p>وقت الدور</p><select id="tv" aria-label="وقت الدور">'+opt([0,1,2,3,4,5],M,x=>x?x+' دقيقة':'بدون وقت')+'</select><p>الفوز على</p><select id="gv" aria-label="نقاط الفوز">'+opt([5,10,15],G,x=>x+' نقطة')+'</select><p>أسماء الفرق</p><input class="tx" id="n0" maxlength="14" placeholder="اكتب اسم الفريق الأول" aria-label="اسم الفريق الأول"><input class="tx" id="n1" maxlength="14" placeholder="اكتب اسم الفريق الثاني" aria-label="اسم الفريق الثاني"><p>الأصناف</p><div class="grid">'+Object.keys(C).map(k=>'<label class="tile"><input type="checkbox" value="'+k+'"'+(on.has(k)?' checked':'')+'>'+IC[k]+'<span>'+k+'</span></label>').join('')+'</div><p id="m" role="alert"></p>',[['يلا نلعب',()=>{
+show('<h2>جهّز اللعبة</h2><p>عدد اللاعبين: <b id="pv">'+P+'</b></p><input type="range" id="pr" min="4" max="16" value="'+P+'" aria-label="عدد اللاعبين"><p>أسماء اللاعبين</p><div id="pl"></div><p>وقت الدور</p><select id="tv" aria-label="وقت الدور">'+opt([0,1,2,3,4,5],M,x=>x?x+' دقيقة':'بدون وقت')+'</select><p>الفوز على</p><select id="gv" aria-label="نقاط الفوز">'+opt([5,10,15],G,x=>x+' نقطة')+'</select><p>أسماء الفرق</p><input class="tx" id="n0" maxlength="14" placeholder="اكتب اسم الفريق الأول" aria-label="اسم الفريق الأول"><input class="tx" id="n1" maxlength="14" placeholder="اكتب اسم الفريق الثاني" aria-label="اسم الفريق الثاني"><p>الأصناف</p><div class="grid">'+Object.keys(C).map(k=>'<label class="tile"><input type="checkbox" value="'+k+'"'+(on.has(k)?' checked':'')+'>'+IC[k]+'<span>'+k+'</span></label>').join('')+'</div><p id="m" role="alert"></p>',[['يلا نلعب',()=>{
 const v=[...c.querySelectorAll('.tile input:checked')].map(x=>x.value);
 if(!v.length){document.getElementById('m').textContent='اختاروا صنف واحد على الأقل';return}
 on=new Set(v);deck=[];M=+document.getElementById('tv').value;G=+document.getElementById('gv').value;N=N.map((x,i)=>document.getElementById('n'+i).value.trim()||['الفريق الأول','الفريق الثاني'][i]);N.forEach((x,i)=>document.getElementById('nm'+i).textContent=x);document.getElementById('sc').hidden=false;turn()}],['رجوع',home]]);
-N.forEach((x,i)=>document.getElementById('n'+i).value=x);document.getElementById('pr').oninput=e=>{P=+e.target.value;document.getElementById('pv').textContent=P}}
+N.forEach((x,i)=>document.getElementById('n'+i).value=x);document.getElementById('pr').oninput=e=>{P=+e.target.value;document.getElementById('pv').textContent=P;names()};names()}
 function run(){if(!M)return;const end=Date.now()+M*60000,el=document.getElementById('tm');
 let last;const tick=()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));el.textContent='⏱ '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(left&&left<=10&&left!==last){last=left;beep(900,.08)}if(!left){lose_snd();stop();steal(true)}};tick();T=setInterval(tick,250)}
 function turn(){
 if(!deck.length)deck=[...on].flatMap(k=>C[k].split('|').map(x=>[k,x])).sort(()=>Math.random()-.5);
 w=deck.pop();h=1;sw=0;stop();
 const size=t?Math.floor(P/2):Math.ceil(P/2),who=turns[t]++%size+1;
-show('<h2>دور '+name(t)+'</h2><p>الصنف: <b>'+w[0]+'</b></p><p>انطوا الموبايل للاعب رقم '+who+'، والباقين لا يباوعون 🙈</p>',[['آني الملمّح، راوني الحزورة',()=>{run();reveal()}]])}
+const pn=(L[(who-1)*2+t]||'').trim()||'اللاعب '+who;
+show('<p>'+name(t)+' · '+w[0]+'</p><h2 id="pn"></h2><p>انطوه الموبايل، والباقين لا يباوعون 🙈</p>',[['متابعة',()=>{run();reveal()}]]);document.getElementById('pn').textContent='دور '+pn}
 function reveal(){const b=[['حفظتها، اخفيها',play]];
 if(!sw)b.push(['🔄 بدّل الحزورة (مرة وحدة)',()=>{sw=1;const k=w[0];let i=deck.findIndex(x=>x[0]==k);w=i<0?deck.pop()||w:deck.splice(i,1)[0];reveal()}]);
 show('<p>'+w[0]+'</p><h2>'+w[1]+'</h2><p>تلمّح بكلمة وحدة كل مرة، بدون ما تگول الاسم أو جزء منه.</p>',b)}
