@@ -63,6 +63,7 @@ label.tile{border-radius:20px;background:#0003;transition:.2s}.tile:has(input:ch
 .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}.vs b{color:var(--a);font-size:22px;margin-top:8px}.vs .tx{min-width:0;font-size:16px;padding:10px 4px}
 #ex{width:auto;padding:4px 16px;font-size:15px;margin-top:10px}.win p:first-child{font-size:80px;margin:0}.win .big{font-size:34px;color:var(--a);font-weight:800;margin:0}.win{width:100%}
 .code{font-size:56px;letter-spacing:8px;direction:ltr}
+.clue{background:#0005;border-radius:14px;padding:6px 12px;margin:6px 0;width:100%;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -90,7 +91,7 @@ function beep(f,d=.12,at=0){if(!AC||!snd)return;const o=AC.createOscillator(),g=
 document.addEventListener('click',()=>{try{AC=AC||new AudioContext();AC.resume()}catch(e){}},true);
 const win_snd=()=>[523,659,784,1047].forEach((f,i)=>beep(f,.25,i*.15)),lose_snd=()=>[300,200].forEach((f,i)=>beep(f,.3,i*.25));
 function show(html,btns){c.innerHTML=html;btns.forEach(([l,f])=>{const b=document.createElement('button');b.textContent=l;b.onclick=f;if(c.childElementCount&&c.querySelector('button.go'))b.classList.add('ghost');else b.classList.add('go');c.append(b)});
-c.querySelectorAll('select').forEach(sl=>{sl.hidden=true;const d=document.createElement('div');d.className='chips';[...sl.options].forEach(o=>{const b=document.createElement('button');b.textContent=sl.id=='tv'?(o.value=='0'?'∞':o.value+' د'):sl.id=='lv'?o.textContent:o.value;b.setAttribute('aria-pressed',o.value==sl.value);b.onclick=()=>{sl.value=o.value;[...d.children].forEach(x=>x.setAttribute('aria-pressed',x==b))};d.append(b)});sl.after(d)});
+c.querySelectorAll('select').forEach(sl=>{sl.hidden=true;const d=document.createElement('div');d.className='chips';[...sl.options].forEach(o=>{const b=document.createElement('button');b.textContent=sl.id=='tv'?(o.value=='0'?'∞':o.value+' د'):sl.id=='lv'||sl.id=='cm'?o.textContent:o.value;b.setAttribute('aria-pressed',o.value==sl.value);b.onclick=()=>{sl.value=o.value;[...d.children].forEach(x=>x.setAttribute('aria-pressed',x==b))};d.append(b)});sl.after(d)});
 const ex=document.getElementById('ex');ex.hidden=document.getElementById('sc').hidden;ex.onclick=home;
 c.classList.remove('in');void c.offsetWidth;c.classList.add('in');
 document.getElementById('sc').querySelectorAll('span').forEach((x,i)=>x.classList.toggle('now',i==t))}
@@ -140,7 +141,7 @@ if(create){do{code=String(1000+Math.floor(Math.random()*9000));const old=await a
 await api('','PUT',{h:my,at:Date.now(),p:{[my]:{n,team:0,at:Date.now()}},st:{ph:'lobby'}})}
 else{code=$('oc').value.trim();const d=/^\d{4}$/.test(code)&&await api('');if(!d||!d.p){m.textContent='ماكو غرفة بهذا الرمز';code='';busy=false;return}
 const a=Object.values(d.p).filter(x=>!x.team).length;await api('/p/'+my,'PUT',{n,team:a>Object.keys(d.p).length-a?1:0,at:Date.now()})}
-seen='';clearInterval(OT);OT=setInterval(poll,1200);await poll()}catch(e){code='';fail()}busy=false}
+seen='';{const id=my,rc=code;fetch('https://api.ipify.org').then(x=>x.ok?x.text():'').then(ip=>{if(ip&&code===rc&&my===id){let n=0;for(const ch of rc+ip)n=(n*31+ch.charCodeAt(0))|0;return api('/p/'+id+'/ip','PUT',n)}}).catch(()=>{})}clearInterval(OT);OT=setInterval(poll,1200);await poll()}catch(e){code='';fail()}busy=false}
 async function poll(){if(!code)return;const c0=code;let d;try{d=await api('')}catch(e){return}if(code!==c0)return;
 if(!d||!d.p||!d.p[d.h]){clearInterval(OT);code='';screen(true);show('<h2>انسدت الغرفة</h2><p>صاحب الغرفة طلع.</p>',[['رجوع',home]]);return}
 room=d;const j=JSON.stringify(d);if(j!==seen){seen=j;draw()}tick()}
@@ -151,25 +152,31 @@ async function move(patch){const st={...room.st,...patch};room.st=st;seen='';try
 const team=i=>Object.entries(room.p).filter(([,x])=>x.team===i).sort((a,b)=>a[1].at-b[1].at);
 function nextTurn(prev){const t=prev?1-prev.t:0,turns=prev?[...prev.turns]:[0,0],list=team(t);if(!list.length){fail();return}
 const who=list[turns[t]++%list.length][0];const all=[...on].flatMap(k=>C[k].split('|').map(x=>[k,x]));let f=all.filter(x=>!used.has(x[1]));if(!f.length)f=all;const q=f[Math.floor(Math.random()*f.length)];used.add(q[1]);
-move({ph:'ready',t,turns,who,cat:q[0],w:q[1],s:prev?prev.s:[0,0],G,m:M,lv:LV,act,gold:(turns[0]+turns[1])%4===0,got:-1,pts:0})}
+move({ph:'ready',t,turns,who,cat:q[0],w:q[1],s:prev?prev.s:[0,0],G,m:M,lv:LV,act,gold:(turns[0]+turns[1])%4===0,got:-1,pts:0,clues:null,cm:CM})}
 function oscore(i){const st=room.st,p=st.gold?2:1,s=[...st.s];s[i]+=p;beep(784);beep(1047,.2,.12);move({ph:s[i]>=st.G?'over':'end',s,got:i,pts:p})}
 function answer(i){const v=$('ans').value;if(!v.trim())return;if(norm(v)===norm(room.st.w))oscore(i);else{lose_snd();if(room.st.ph==='steal')move({ph:'end',got:-1});else{$('m').textContent='❌ غلط، حاولوا مرة ثانية';$('ans').select()}}}
+let CM='auto';
+const near=()=>{const a=Object.values(room.p).map(x=>x.ip);return a.every(x=>x!==undefined&&x===a[0])};
+const clueOn=()=>room.st.cm==='on'||(room.st.cm!=='off'&&!near());
+function sendClue(){const v=$('ans').value.trim();if(!v)return;const n=norm(v),parts=room.st.w.split(/\s+/).map(norm).filter(x=>x.length>2);
+if([norm(room.st.w),...parts].some(x=>n.includes(x))){$('m').textContent='ما يصير تكتب الاسم أو جزء منه';lose_snd();return}
+$('ans').value='';api('/st/clues/c'+Date.now(),'PUT',v).then(poll).catch(fail)}
 function draw(){const st=room.st,p=room.p,host=room.h===my,mine=p[my];if(!mine){leave();return}
-if($('tv')){M=+$('tv').value;G=+$('gv').value}
+if($('cm'))CM=$('cm').value;if($('tv')){M=+$('tv').value;G=+$('gv').value}
 const k=st.ph+(st.w||'');if(k!==key){key=k;if(st.ph==='play')ends=Date.now()+st.m*6e4;if(st.ph==='over')win_snd()}
 const keepText=$('ans')?$('ans').value:'';screen(true);const quit=['✕ خروج',leave],nm=i=>'الفريق '+(i?'الثاني':'الأول');
 if(st.ph==='lobby'){const a=team(0),b=team(1);let rows='';for(let i=0;i<Math.max(a.length,b.length);i++)rows+='<span>'+esc(a[i]?a[i][1].n:'')+'</span><b>⚔️</b><span>'+esc(b[i]?b[i][1].n:'')+'</span>';
 const sel=(id,arr,v,f)=>'<select id="'+id+'" aria-label="'+id+'">'+arr.map(x=>'<option value="'+x+'"'+(x==v?' selected':'')+'>'+f(x)+'</option>').join('')+'</select>';
 const ready=a.length>1&&b.length>1;
-show('<p>رمز الغرفة</p><h2 class="code">'+code+'</h2><div class="vs"><span>الأول</span><b>VS</b><span>الثاني</span>'+rows+'</div>'+(host?'<p>وقت الدور</p>'+sel('tv',[0,1,2,3,4,5],M,x=>x||'∞')+'<p>الفوز على</p>'+sel('gv',[5,10,15],G,x=>x)+'<p>'+(ready?'':'لازم لاعبين اثنين بكل فريق على الأقل')+'</p>':'<p>انتظروا صاحب الغرفة يبدي اللعب</p>')+'<p id="m" role="alert"></p>',
+show('<p>رمز الغرفة</p><h2 class="code">'+code+'</h2><div class="vs"><span>الأول</span><b>VS</b><span>الثاني</span>'+rows+'</div>'+(host?'<p>وقت الدور</p>'+sel('tv',[0,1,2,3,4,5],M,x=>x||'∞')+'<p>الفوز على</p>'+sel('gv',[5,10,15],G,x=>x)+'<p>خانة التفاصيل</p><select id="cm" aria-label="cm">'+[['auto','تلقائي'],['on','تظهر'],['off','تخفى']].map(x=>'<option value="'+x[0]+'"'+(x[0]==CM?' selected':'')+'>'+x[1]+'</option>').join('')+'</select><p>'+(ready?'':'لازم لاعبين اثنين بكل فريق على الأقل')+'</p>':'<p>انتظروا صاحب الغرفة يبدي اللعب</p>')+'<p id="m" role="alert"></p>',
 [...(host&&ready?[['يلا نلعب',()=>nextTurn()]]:[]),['🔁 بدّل فريقي',()=>api('/p/'+my+'/team','PUT',1-mine.team).then(poll).catch(fail)],quit]);return}
 const giver=st.who===my,gn=esc(p[st.who]?p[st.who].n:'لاعب طلع'),mate=mine.team===st.t;
 const top='<p>الأول <b>'+st.s[0]+'</b> - <b>'+st.s[1]+'</b> الثاني</p>'+(st.gold?'<p>🌟 جولة ذهبية: بنقطتين</p>':''),box='<input class="tx" id="ans" placeholder="اكتب الحزورة هنا" aria-label="الجواب" autocomplete="off"><p id="m" role="status"></p>';
-const skip=host&&!giver?[['⏭ تخطي الدور',()=>nextTurn(st)]]:[];let html=top,btns=[];
+const show_c=clueOn(),clues=Object.values(st.clues||{}).map(x=>'<p class="clue">💡 '+esc(x)+'</p>').join(''),skip=host&&!giver?[['⏭ تخطي الدور',()=>nextTurn(st)]]:[];let html=top,btns=[];
 if(st.ph==='ready'){html+='<h2>دور '+gn+'</h2><p>'+nm(st.t)+' · '+esc(st.cat)+'</p>';if(giver)btns=[['متابعة',()=>move({ph:'play'})]];btns.push(...skip)}
-else if(st.ph==='play'){if(giver){html+='<p>'+esc(st.cat)+'</p><h2>'+esc(st.w)+'</h2><p>'+(st.act?'مثّلها بالحركات':HINT[st.lv])+'، بدون ما تگول الاسم.</p>';btns=[['استسلمنا 🏳️',()=>move({ph:'steal'})]]}
-else{html+='<p>'+gn+' يلمّح · '+esc(st.cat)+'</p>'+(mate?box:'<p>انتظروا، الفريق الثاني ديحزر 🤫</p>');if(mate)btns=[['تأكيد الجواب',()=>answer(st.t)]];btns.push(...skip)}}
-else if(st.ph==='steal'){html+='<h2>فرصة '+nm(1-st.t)+'</h2><p>جواب واحد بس</p>'+(!mate?box:'');if(!mate)btns=[['تأكيد الجواب',()=>answer(1-st.t)]];if(host)btns.push(['ما عرفوها',()=>move({ph:'end',got:-1})])}
+else if(st.ph==='play'){if(giver){html+='<p>'+esc(st.cat)+'</p><h2>'+esc(st.w)+'</h2><p>'+(st.act?'مثّلها بالحركات':HINT[st.lv])+'، بدون ما تگول الاسم.</p>'+(show_c?clues+'<input class="tx" id="ans" maxlength="30" placeholder="اكتب تفصيلة: مصري، أكلة شتا..." aria-label="تفصيلة" autocomplete="off"><p id="m" role="alert"></p>':'');btns=[...(show_c?[['📨 أرسل التفصيلة',sendClue]]:[]),['استسلمنا 🏳️',()=>move({ph:'steal'})]]}
+else{html+='<p>'+gn+' يلمّح · '+esc(st.cat)+'</p>'+clues+(mate?box:'<p>انتظروا، الفريق الثاني ديحزر 🤫</p>');if(mate)btns=[['تأكيد الجواب',()=>answer(st.t)]];btns.push(...skip)}}
+else if(st.ph==='steal'){html+='<h2>فرصة '+nm(1-st.t)+'</h2><p>جواب واحد بس</p>'+clues+(!mate?box:'');if(!mate)btns=[['تأكيد الجواب',()=>answer(1-st.t)]];if(host)btns.push(['ما عرفوها',()=>move({ph:'end',got:-1})])}
 else{const over=st.ph==='over';html+=(over?'<h2>🏆 فاز '+nm(st.got)+'</h2>':'')+'<p>الجواب</p><h2>'+esc(st.w)+'</h2><p>'+(st.got<0?'محد أخذ نقطة':nm(st.got)+': +'+st.pts)+'</p>';
 if(host)btns=[over?['لعبة جديدة',()=>move({ph:'lobby'})]:['الدور الجاي',()=>nextTurn(st)]]}
 show(html,[...btns,quit]);if($('ans')){$('ans').value=keepText;$('ans').onkeydown=e=>{if(e.key==='Enter')c.querySelector('button.go').click()}}}
@@ -218,7 +225,7 @@ const u=$('un');u.value=me.name;u.oninput=()=>{me.name=u.value.trim();save()};
 c.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{th=b.dataset.k;theme();save();settings()});
 c.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('hzG',b.dataset.l)}catch(e){}location.reload()});
 $('so').onchange=e=>{snd=e.target.checked;save()}}
-const EN={'⏯ كمّل الجولة':'⏯ Resume game','▶️ ابدأ اللعب':'▶️ Start','⚙️ الإعدادات':'⚙️ Settings','شلون تلعبون؟':'How will you play?','📱 أوفلاين (موبايل واحد)':'📱 Offline (one phone)','🌐 أونلاين':'🌐 Online','رجوع':'Back','👤 الإعدادات الشخصية':'👤 Profile','اسمك':'Your name','🎨 الشكل':'🎨 Theme','بنفسجي':'Purple','أزرق':'Blue','أخضر':'Green','أحمر':'Red','🌍 اللغة':'🌍 Language','🔊 الصوت':'🔊 Sound','الأصوات':'Sounds','ℹ️ المزيد':'ℹ️ More','❓ شلون نلعب؟':'❓ How to play','🏅 أبطال الگعدة':'🏅 Champions','🔁 تصفير الحزورات اللي طلعت':'🔁 Reset seen riddles','تم ✅':'Done ✅',
+const EN={'خانة التفاصيل':'Clue box','تلقائي':'Auto','تظهر':'Show','تخفى':'Hide','📨 أرسل التفصيلة':'📨 Send clue','اكتب تفصيلة: مصري، أكلة شتا...':'A detail: Egyptian, winter food...','ما يصير تكتب الاسم أو جزء منه':"Don't write the name or part of it",'⏯ كمّل الجولة':'⏯ Resume game','▶️ ابدأ اللعب':'▶️ Start','⚙️ الإعدادات':'⚙️ Settings','شلون تلعبون؟':'How will you play?','📱 أوفلاين (موبايل واحد)':'📱 Offline (one phone)','🌐 أونلاين':'🌐 Online','رجوع':'Back','👤 الإعدادات الشخصية':'👤 Profile','اسمك':'Your name','🎨 الشكل':'🎨 Theme','بنفسجي':'Purple','أزرق':'Blue','أخضر':'Green','أحمر':'Red','🌍 اللغة':'🌍 Language','🔊 الصوت':'🔊 Sound','الأصوات':'Sounds','ℹ️ المزيد':'ℹ️ More','❓ شلون نلعب؟':'❓ How to play','🏅 أبطال الگعدة':'🏅 Champions','🔁 تصفير الحزورات اللي طلعت':'🔁 Reset seen riddles','تم ✅':'Done ✅',
 'وقت الدور':'Turn time','المستوى':'Level','سهل':'Easy','وسط':'Medium','صعب':'Hard','الفوز على':'Play to','🎭 وضع التمثيل (بدون كلام)':'🎭 Acting mode (no talking)','الفريقين':'Teams','الأصناف':'Categories','التالي':'Next','يلا نلعب':"Let's play",'اختاروا صنف واحد على الأقل':'Pick at least one category','زيد لاعب':'Add player','اكتب اسم الفريق الأول':'First team name','اكتب اسم الفريق الثاني':'Second team name','الفريق الأول':'Team 1','الفريق الثاني':'Team 2','الأول':'Team 1','الثاني':'Team 2',
 'أفلام مصرية':'Egyptian films','ممثلين عرب':'Arab actors','لاعبين كرة قدم':'Footballers','أماكن مشهورة':'Famous places','أكلات عراقية':'Iraqi food','مسلسلات':'TV series','أغاني':'Songs','أمثال شعبية':'Proverbs','مناطق بغداد':'Baghdad areas','مسلسلات عراقية':'Iraqi series',
 'متابعة':'Continue','حفظتها، اخفيها':'Got it, hide','🔄 بدّل الحزورة (مرة وحدة)':'🔄 Swap riddle (once)','تأكيد الجواب':'Submit answer','استسلمنا 🏳️':'We give up 🏳️','🃏 مساعدة: أول حرف (مرة وحدة)':'🃏 Hint: first letter (once)','اكتب الحزورة هنا':'Type the answer here','❌ غلط، حاولوا مرة ثانية':'❌ Wrong, try again','✕ خروج':'✕ Exit','انطوه الموبايل، والباقين لا يباوعون 🙈':'Hand them the phone, no peeking 🙈','🌟 جولة ذهبية: بنقطتين':'🌟 Golden round: 2 points','جواب واحد بس. إذا صح تاخذون نقطة.':'One guess only for a point.','حزروها':'They got it','ما عرفوها':'They missed','الجواب':'Answer','محد أخذ نقطة':'No points','الدور الجاي':'Next turn','لعبة جديدة':'New game','تغيير الإعدادات (يصفّر النقاط)':'Change setup (resets score)','⏰ خلص الوقت':"⏰ Time's up",
